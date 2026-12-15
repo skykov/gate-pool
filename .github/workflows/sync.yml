@@ -1,5 +1,13 @@
 name: sync
 
+# NOTE: GitHub's scheduler does not fire in this repository. A probe workflow
+# with cron: */5 was committed and never ran once, and this file's own
+# */10 has produced no scheduled run either -- every run so far arrived
+# through workflow_dispatch. So a tag may be missing, and the client asks the
+# branch form as its second candidate; the bytes still have to match the
+# digest the manifest names, so a trailing mirror loses on validation rather
+# than serving the wrong state.
+
 # Ten-minute mirror of the pool Gate publishes. The origin stays the source of
 # truth: this job copies bytes, it never probes nodes and never rewrites a
 # document.
