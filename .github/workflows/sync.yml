@@ -2,8 +2,12 @@ name: sync
 
 # Hourly mirror of the pool Gate publishes. The origin stays the source of
 # truth: this job copies bytes, it never probes nodes and never rewrites a
-# document. jsDelivr serves `@latest` and every `@<commit>` this repo has held,
-# which is what the client asks for when the origin is unreachable.
+# document.
+#
+# Every synced state is tagged with the origin's `data_commit`. That is the ref
+# the client asks for when it wants the bytes the manifest describes: a branch
+# would give it whatever was published last, a tag gives it exactly those bytes.
+# jsDelivr resolves tags by name, so `@<data_commit>` works on every mirror host.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -32,7 +36,17 @@ jobs:
           git add -A
           if git diff --cached --quiet; then
             echo "the pool has not moved"
-            exit 0
+          else
+            commit=$(python3 -c 'import json;print(json.load(open("pool/latest.json"))["data_commit"])')
+            git commit -m "pool ${commit}"
+            git push
           fi
-          git commit -m "pool $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          git push
+
+      - name: Tag the state with the commit the manifest names
+        run: |
+          commit=$(python3 -c 'import json;print(json.load(open("pool/latest.json"))["data_commit"])')
+          # A tag is how a pinned read finds these exact bytes; move it if the
+          # same commit is published twice with different content, which would
+          # mean the origin lied about the digest.
+          git tag --force "${commit}"
+          git push --force origin "refs/tags/${commit}"
