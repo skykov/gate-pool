@@ -1,0 +1,38 @@
+name: sync
+
+# Hourly mirror of the pool Gate publishes. The origin stays the source of
+# truth: this job copies bytes, it never probes nodes and never rewrites a
+# document. jsDelivr serves `@latest` and every `@<commit>` this repo has held,
+# which is what the client asks for when the origin is unreachable.
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the published pool
+        run: python3 tool/mirror.py
+
+      - name: Commit when the pool moved
+        run: |
+          git config user.name "gate-pool-bot"
+          git config user.email "gate-pool-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "the pool has not moved"
+            exit 0
+          fi
+          git commit -m "pool $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          git push
