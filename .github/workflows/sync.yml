@@ -1,16 +1,23 @@
 name: sync
 
-# Hourly mirror of the pool Gate publishes. The origin stays the source of
+# Ten-minute mirror of the pool Gate publishes. The origin stays the source of
 # truth: this job copies bytes, it never probes nodes and never rewrites a
 # document.
 #
 # Every synced state is tagged with the origin's `data_commit`. That is the ref
 # the client asks for when it wants the bytes the manifest describes: a branch
 # would give it whatever was published last, a tag gives it exactly those bytes.
-# jsDelivr resolves tags by name, so `@pool-<data_commit>` works on every mirror host. The prefix is mandatory: GitHub rejects a ref whose name is exactly a 40-character hex string.
+# jsDelivr resolves tags by name, so `@pool-<data_commit>` works on every mirror
+# host. The prefix is mandatory: GitHub rejects a ref whose name is exactly a
+# 40-character hex string.
+#
+# The schedule matches the origin's own refresh (every ten minutes) so a tag
+# exists for the state a client just read. GitHub may delay a scheduled run, and
+# a commit published in the last few minutes can still be missing here; that is
+# what the client's fallback to the origin is for.
 on:
   schedule:
-    - cron: "7 * * * *"
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions:
