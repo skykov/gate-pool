@@ -7,7 +7,7 @@ name: sync
 # Every synced state is tagged with the origin's `data_commit`. That is the ref
 # the client asks for when it wants the bytes the manifest describes: a branch
 # would give it whatever was published last, a tag gives it exactly those bytes.
-# jsDelivr resolves tags by name, so `@<data_commit>` works on every mirror host.
+# jsDelivr resolves tags by name, so `@pool-<data_commit>` works on every mirror host. The prefix is mandatory: GitHub rejects a ref whose name is exactly a 40-character hex string.
 on:
   schedule:
     - cron: "7 * * * *"
@@ -48,5 +48,5 @@ jobs:
           # A tag is how a pinned read finds these exact bytes; move it if the
           # same commit is published twice with different content, which would
           # mean the origin lied about the digest.
-          git tag --force "${commit}"
-          git push --force origin "refs/tags/${commit}"
+          git tag --force "pool-${commit}"
+          git push --force origin "refs/tags/pool-${commit}"
